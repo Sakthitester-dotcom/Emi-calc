@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan EMI Calculator | Credit Samadhan</title>
+<style>
+:root{--brand:#7b1e3a;--brand-dark:#5a1229;--brand-soft:#fbf1f4;--ink:#2a1a20;--muted:#7a6a70;--line:#e6d5db;--bad:#c0262d;--ok:#1f8f5f}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#faf7f8;color:var(--ink)}
+header{background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;padding:20px 16px}
+.wrap{max-width:480px;margin:0 auto;width:100%}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.logo img{height:36px;width:auto;background:#fff;border-radius:6px;padding:3px}
+.logo span{font-weight:700;font-size:1.05rem}
+h1{font-size:1.3rem;margin:0 0 4px}
+header p{margin:0;font-size:.9rem;opacity:.9}
+main{padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.field{margin-bottom:18px}
+.input{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;min-width:0}
+.input:focus-within{border-color:var(--brand)}
+.input.error{border-color:var(--bad)}
+.input input{flex:1;min-width:0;width:100%;border:0;outline:0;font-size:1.05rem;padding:13px 0;background:transparent;color:var(--ink)}
+.input .pre,.input .suf{color:var(--muted);white-space:nowrap;font-size:.95rem}
+.hint{font-size:.8rem;color:var(--muted);margin-top:5px}
+.msg{font-size:.8rem;color:var(--bad);margin-top:5px;min-height:1em}
+.result{background:var(--brand-soft);border:1px solid var(--line);border-radius:14px;padding:16px}
+.result small{color:var(--muted)}
+.emi{font-size:2.2rem;font-weight:800;color:var(--brand-dark);margin:2px 0 12px;word-break:break-word}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);margin-bottom:14px}
+.bar i{display:block;height:100%;transition:width .3s}
+.bar .p{background:var(--brand)}.bar .i{background:var(--ok)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+.row .k{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.row .v{font-weight:700;margin-left:auto}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.total{border-top:1px solid var(--line);margin-top:4px;padding-top:12px}
+.total .k{color:var(--ink);font-weight:700}
+footer{text-align:center;font-size:.75rem;color:var(--muted);padding:0 16px 24px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">
+    <img src="logo.png" alt="Credit Samadhan" onerror="this.style.display='none'">
+    <span>Credit Samadhan</span>
+  </div>
+  <h1>Loan EMI Calculator</h1>
+  <p>Check your monthly EMI before you apply.</p>
+</div></header>
+
+<main><div class="wrap">
+  <div class="card">
+    <div class="field">
+      <label for="amount">Loan amount</label>
+      <div class="input" id="boxAmount"><span class="pre">₹</span>
+        <input id="amount" type="text" inputmode="numeric" value="500000" autocomplete="off"></div>
+      <div class="hint">₹1,000 to ₹10,00,00,000</div><div class="msg" id="eAmount"></div>
+    </div>
+    <div class="field">
+      <label for="rate">Interest rate</label>
+      <div class="input" id="boxRate">
+        <input id="rate" type="text" inputmode="decimal" value="10.5" autocomplete="off"><span class="suf">% per year</span></div>
+      <div class="hint">Yearly rate, 0% to 50%</div><div class="msg" id="eRate"></div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="tenure">Loan tenure</label>
+      <div class="input" id="boxTenure">
+        <input id="tenure" type="text" inputmode="numeric" value="36" autocomplete="off"><span class="suf">months</span></div>
+      <div class="hint">1 to 360 months</div><div class="msg" id="eTenure"></div>
+    </div>
+  </div>
+
+  <div class="result" aria-live="polite">
+    <small>Monthly EMI</small>
+    <div class="emi" id="emi">₹0</div>
+    <div class="bar"><i class="p" id="barP"></i><i class="i" id="barI"></i></div>
+    <div class="row"><span class="k"><span class="dot" style="background:var(--brand)"></span>Loan amount</span><span class="v" id="principal">₹0</span></div>
+    <div class="row"><span class="k"><span class="dot" style="background:var(--ok)"></span>Total interest</span><span class="v" id="interest">₹0</span></div>
+    <div class="row total"><span class="k">Total payable</span><span class="v" id="payable">₹0</span></div>
+  </div>
+</div></main>
+<footer>Estimate only. Actual EMI may vary by lender.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => "₹" + Math.round(n).toLocaleString("en-IN");
+
+function check(id, box, err, min, max, label, integer){
+  const raw = $(id).value.replace(/,/g,"").trim();
+  let msg = "";
+  const v = Number(raw);
+  if (raw === "") msg = "Please enter " + label + ".";
+  else if (isNaN(v)) msg = "Enter numbers only.";
+  else if (integer && !Number.isInteger(v)) msg = "Enter a whole number.";
+  else if (v < min || v > max) msg = "Must be between " + min.toLocaleString("en-IN") + " and " + max.toLocaleString("en-IN") + ".";
+  $(err).textContent = msg;
+  $(box).classList.toggle("error", !!msg);
+  return msg ? null : v;
+}
+
+function calc(){
+  const P = check("amount","boxAmount","eAmount",1000,1000000000,"the loan amount",false);
+  const R = check("rate","boxRate","eRate",0,50,"the interest rate",false);
+  const N = check("tenure","boxTenure","eTenure",1,360,"the tenure",true);
+  if (P === null || R === null || N === null){
+    ["emi","principal","interest","payable"].forEach(i => $(i).textContent = "—");
+    $("barP").style.width = $("barI").style.width = "0";
+    return;
+  }
+  const r = R / 12 / 100;
+  const emi = r === 0 ? P / N : P * r * Math.pow(1+r,N) / (Math.pow(1+r,N) - 1);
+  const total = emi * N, interest = total - P;
+  $("emi").textContent = fmt(emi);
+  $("principal").textContent = fmt(P);
+  $("interest").textContent = fmt(interest);
+  $("payable").textContent = fmt(total);
+  $("barP").style.width = (P/total*100) + "%";
+  $("barI").style.width = (interest/total*100) + "%";
+}
+["amount","rate","tenure"].forEach(id => $(id).addEventListener("input", calc));
+calc();
+</script>
+</body>
+</html>
